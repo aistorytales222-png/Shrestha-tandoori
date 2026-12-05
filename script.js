@@ -1,0 +1,29 @@
+const M={"Tandoori": [["Chicken Tandoori (Full)", 1050], ["Chicken Tandoori (Half)", 550], ["Chicken Tandoori (Quarter)", 350]], "Biryani": [["Mutton Biryani 1 kg", 1100], ["Mutton Biryani ½ kg", 600], ["Chicken Biryani 1 kg", 1000], ["Chicken Biryani ½ kg", 550], ["Paneer Biryani 1 kg", 1000], ["Paneer Biryani ½ kg", 550]], "Momo": [["Veg Momo (Steam)", 140], ["Chicken Momo (Steam)", 190], ["Buff Momo (Steam)", 180], ["Paneer Momo (Steam)", 220], ["Chicken Momo (Tandoori)", 300]], "Thakali & Khaja": [["Veg Thakali Set", 230], ["Chicken Thakali Set", 450], ["Veg Khaja Set", 300], ["Chicken Khaja Set", 350], ["Mutton Khaja Set", 400]], "Pizza & Burger": [["Veg Pizza", 400], ["Chicken Pizza", 450], ["Veg Burger", 200], ["Chicken Burger", 250], ["Cheese Burger", 300]]},cart={},$=id=>document.getElementById(id),dlg=$('dlg'),all=Object.values(M).flat(),price=Object.fromEntries(all);let cat=Object.keys(M)[0];
+function draw(){const s=$('search').value.toLowerCase();$('tabs').innerHTML=Object.keys(M).map(c=>`<button class="btn ${c==cat?'':'ghost'}" data-c="${c}">${c}</button>`).join('');
+const items=s?all.filter(i=>i[0].toLowerCase().includes(s)):M[cat];$('list').innerHTML=items.map(([n,p])=>`<div class="row"><span>${n}<small>Rs. ${p}</small></span><button class="btn add" data-a="${n}">＋ Add</button></div>`).join('')||'<p>No dish found.</p>'}
+const total=()=>Object.entries(cart).reduce((t,[n,q])=>t+q*price[n],0);
+function upd(){$('cartBtn').textContent=`Cart (${Object.values(cart).reduce((a,b)=>a+b,0)}) · Rs. ${total()}`}
+function showCart(){const e=Object.entries(cart);$('body').innerHTML='<h3>Your order</h3>'+(e.length?e.map(([n,q])=>`<div class="q"><span>${n} × ${q}</span><span><button data-m="${n}" aria-label="Remove one">−</button> <button data-p="${n}" aria-label="Add one">+</button></span></div>`).join('')+`<p><b>Total: Rs. ${total()}</b></p><select aria-label="Order type" id="type"><option>Dine in</option><option>Takeaway</option><option>Delivery</option></select><button class="btn wa" id="waOrder">Order on WhatsApp</button><button class="btn" id="webOrder">Order Online</button>`:'<p>Cart is empty.</p>')}
+document.addEventListener('click',e=>{const d=e.target.dataset;if(d.c){cat=d.c;$('search').value='';draw()}
+const a=d.a||d.p;if(a){cart[a]=(cart[a]||0)+1;upd();if(d.p)showCart()}if(d.m){if(!--cart[d.m])delete cart[d.m];upd();showCart()}
+if(e.target.matches('.card img,.zoom')){$('body').innerHTML='';const i=new Image();i.src=e.target.src;i.style.cssText='width:100%;margin-bottom:12px';$('body').append(i);dlg.showModal()}});
+$('cartBtn').onclick=()=>{showCart();dlg.showModal()};$('search').oninput=draw;
+$('f').onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));openWA(`Namaste! Table booking request\nName: ${v.n}\nPhone: ${v.p}\nDate: ${v.d} at ${v.t}\nGuests: ${v.g}\n${v.m}`)};
+const NP={'#special h2':'हाम्रा विशेष परिकार','#menu h2':'मेनु र अनलाइन अर्डर','#gallery h2':'तस्बिरहरू','#book h2':'टेबल बुक गर्नुहोस्','#visit h2':'हामीलाई भेट्नुहोस्','header h1':'आगो, मसला र <span>चितवनको स्वाद</span>','header p':'नारायणगढ लायन्स चोकमा तन्दुरी, मटका बिरयानी, मःम र थकाली सेट।','header a[href="#menu"]':'खाना अर्डर','header a[href="#book"]':'टेबल बुक'},EN={};let np=false;
+$('lang').onclick=()=>{np=!np;for(const k in NP){const el=document.querySelector(k);EN[k]??=el.innerHTML;el.innerHTML=np?NP[k]:EN[k]}$('lang').textContent=np?'English':'नेपाली'};
+const sl=[...document.querySelectorAll('.stage img')];let n=0;setInterval(()=>{sl[n].classList.remove('on');n=(n+1)%sl.length;sl[n].classList.add('on')},3500);
+document.documentElement.classList.add('js');const io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&e.target.classList.add('in')),{threshold:.1});document.querySelectorAll('.card,.feature,h2').forEach(el=>{el.classList.add('rv');io.observe(el)});
+const waURL=t=>`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(t)}`;
+const openWA=t=>window.open(waURL(t),'_blank','noopener')||(location.href=waURL(t));
+$('waFloat').href=waURL('Namaste! I would like to ask about your food.');
+function photo(n){const f=/Biryani/.test(n)?'bir':/Momo/.test(n)?'momo':/Khaja/.test(n)?'khaja':'';return f&&location.protocol.startsWith('http')?`\n  Photo: ${new URL('images/'+f+'.jpg',location.href)}`:''}
+const orderText=type=>'Namaste! I want to order:\n'+Object.entries(cart).map(([n,q])=>`• ${n} × ${q} = Rs. ${q*price[n]}${photo(n)}`).join('\n')+`\nTotal: Rs. ${total()}\nOrder type: ${type}`;
+document.addEventListener('click',e=>{
+if(e.target.id=='waOrder')openWA(orderText($('type').value));
+if(e.target.id=='webOrder'){const type=$('type').value;$('body').innerHTML=`<h3>Order Online</h3><form id="o" style="display:block"><input name="name" placeholder="Your name" required><input name="phone" type="tel" placeholder="Phone" required><textarea name="address" placeholder="Delivery address or note"></textarea><p>Total: Rs. ${total()} · ${type}</p><button class="btn">Place Order</button></form><p id="st" class="note"></p>`;
+$('o').onsubmit=async ev=>{ev.preventDefault();const data=new FormData(ev.target);data.append('order',orderText(type));
+if(!ORDER_ENDPOINT){$('st').textContent='Online ordering is not available yet. Please use WhatsApp or call us.';return}
+const btn=ev.target.querySelector('button');btn.disabled=true;
+try{const r=await fetch(ORDER_ENDPOINT,{method:'POST',body:data,headers:{Accept:'application/json'}});if(!r.ok)throw 0;for(const k in cart)delete cart[k];upd();$('st').textContent='Order sent. We will call you to confirm.';ev.target.remove()}
+catch{btn.disabled=false;$('st').textContent='Could not send. Please call 9855018541.'}}}});
+draw();
